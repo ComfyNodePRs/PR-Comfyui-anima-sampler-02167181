@@ -69,6 +69,9 @@ class NodeRegistrationTests(unittest.TestCase):
 
         self.assertEqual(required["steps"][1]["default"], 30)
         self.assertEqual(required["cfg"][1]["default"], 5.0)
+        self.assertEqual(required["cfg"][1]["min"], 0.0)
+        self.assertEqual(required["cfg"][1]["step"], 0.1)
+        self.assertNotIn("max", required["cfg"][1])
         self.assertEqual(required["cfg_mode"][0], PUBLIC_CFG_MODES)
         self.assertEqual(required["cfg_mode"][1]["default"], "const")
         self.assertEqual(required["flow_solver"][1]["default"], "flow_euler")
@@ -381,6 +384,29 @@ class NodeRegistrationTests(unittest.TestCase):
         self.assertIs(latent_out, latent)
         self.assertIs(image, vae.image)
         self.assertIn("image_output: decoded", log)
+
+    def test_sampler_passes_high_cfg_without_clamping(self):
+        latent = {"samples": torch.zeros(1, 16, 8, 8)}
+
+        with patch("anima_sampler.corrective_sampler_node._run_sampler_with_params", return_value=(latent, "log")) as run:
+            AnimaFlowCorrectiveSampler().sample(
+                model=object(),
+                positive=[],
+                negative=[],
+                latent_image=latent,
+                seed=1,
+                steps=30,
+                cfg=100.0,
+                cfg_mode="const",
+                flow_solver="flow_euler",
+                flow_schedule="flow_diffusers_linear_shift",
+                flow_shift=3.0,
+                denoise=1.0,
+                add_noise=True,
+            )
+
+        params = run.call_args.kwargs["params"]
+        self.assertEqual(params["cfg"], 100.0)
 
     def test_sampler_uses_official_anima_diffusers_default_without_settings(self):
         latent = {"samples": torch.zeros(1, 16, 8, 8)}

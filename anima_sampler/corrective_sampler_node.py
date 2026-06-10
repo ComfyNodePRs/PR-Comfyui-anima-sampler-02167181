@@ -49,7 +49,6 @@ class AnimaFlowCorrectiveSampler:
                     {
                         "default": ANIMA_FLOW_BASELINE["cfg"],
                         "min": 0.0,
-                        "max": 30.0,
                         "step": 0.1,
                     },
                 ),
